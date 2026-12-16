@@ -1,0 +1,12 @@
+[workspace]
+members = ["programs/candlesketch"]
+resolver = "2"
+
+# Versions follow docs.magicblock.gg templates (Counter / Onchain Dice).
+# Pin-check before first build: ephemeral-rollups-sdk 0.18.x pairs with
+# Anchor <1.0 via the `anchor-compat` feature; 0.20.x needs Anchor 1.x
+# and its #[vrf] macro had a known compile issue — verify at build time.
+[workspace.dependencies]
+anchor-lang = "0.32"
+ephemeral-rollups-sdk = { version = "0.18", features = ["anchor-compat", "vrf"] }
+ephemeral-vrf-sdk = "0.2"
