@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>CandleSketch Arena — Draw the next 60 seconds of SOL</title>
+<meta name="description" content="Entertainment Finance for Solana Blitz v11: draw your SOL price prediction as a curve, score by closeness to the real path, VRF multiplier tile, free chips only. Built for MagicBlock Ephemeral Rollups + VRF.">
+<link rel="stylesheet" href="css/style.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M5 70 Q30 20 50 55 T95 30' fill='none' stroke='%2314f195' stroke-width='9' stroke-linecap='round'/%3E%3C/svg%3E">
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <svg class="logo" viewBox="0 0 100 100" aria-hidden="true"><path d="M5 70 Q30 20 50 55 T95 30" fill="none" stroke="#14f195" stroke-width="9" stroke-linecap="round"/><path d="M5 78 Q35 60 55 68 T95 45" fill="none" stroke="#9945ff" stroke-width="6" stroke-linecap="round" opacity=".8"/></svg>
+    <div>
+      <h1>CandleSketch <span>Arena</span></h1>
+      <p>Draw the next 60 seconds of SOL. Closest curve wins.</p>
+    </div>
+  </div>
+  <div class="walletbox">
+    <div class="chips" title="Free entertainment chips. No real money, ever.">◉ <b id="chipBalance">1,000</b> free chips</div>
+    <button id="walletBtn" class="ghost" type="button">Connect wallet (optional)</button>
+  </div>
+</header>
+
+<main>
+  <section class="card game" aria-label="Game">
+    <div class="hud">
+      <div class="huditem"><label>SOL / USD</label><b id="priceNow">—</b><small id="priceSource">loading price…</small></div>
+      <div class="huditem"><label>Phase</label><b id="phaseLabel">Ready</b><small id="phaseHint">Pick a mode, then start a round.</small></div>
+      <div class="huditem"><label>Clock</label><b id="clock">--</b><small id="roundLabel">Round 0</small></div>
+      <div class="huditem"><label>Live score</label><b id="liveScore">—</b><small id="liveDetail">draw a curve to play</small></div>
+    </div>
+
+    <div class="controls">
+      <div class="seg" role="group" aria-label="Price mode">
+        <button id="modeLive" class="on" type="button">Live SOL</button>
+        <button id="modeSim" type="button">Practice sim</button>
+      </div>
+      <div class="seg" role="group" aria-label="Round length">
+        <button id="len60" class="on" type="button">60s Blitz</button>
+        <button id="len15" type="button">15s Quick</button>
+      </div>
+      <label class="entry">Entry
+        <select id="entrySelect">
+          <option value="0">0 chips (free)</option>
+          <option value="50">50 chips</option>
+          <option value="100" selected>100 chips</option>
+          <option value="250">250 chips</option>
+        </select>
+      </label>
+    </div>
+
+    <div class="stage">
+      <canvas id="chart" aria-label="Drawing canvas: sketch your predicted SOL price curve"></canvas>
+      <div id="tileBadge" class="tilebadge hidden"></div>
+      <div id="overlay" class="overlay">
+        <h2 id="overlayTitle">Your pencil vs the market</h2>
+        <p id="overlayText">You get a blank 60-second chart. Draw the curve you think SOL will trace — shape, wiggles, endpoint. Then watch the real price draw itself against your line. Score is closeness of the whole curve, not a buy/sell click.</p>
+        <button id="startBtn" class="primary big" type="button">Start round</button>
+        <p class="fine">Free chips only · no deposit · no real-money wagering · practice sim needs no network</p>
+      </div>
+    </div>
+
+    <div class="actions">
+      <button id="lockBtn" class="primary" type="button" disabled>Lock sketch &amp; reveal</button>
+      <button id="clearBtn" class="ghost" type="button" disabled>Clear</button>
+      <button id="flatBtn" class="ghost" type="button" disabled>Flat line</button>
+      <button id="shareBtn" class="ghost" type="button" disabled>Copy result</button>
+    </div>
+    <p class="commitline" id="commitLine">Multiplier tile: committed before you draw, revealed after the round. Production: MagicBlock VRF callback. Demo: local commit–reveal (SHA-256).</p>
+    <div id="resultPanel" class="result hidden" aria-live="polite"></div>
+  </section>
+
+  <aside class="side">
+    <section class="card">
+      <h3>How scoring works</h3>
+      <ul class="tight">
+        <li><b>80%</b> curve closeness (RMSE vs real path)</li>
+        <li><b>15%</b> endpoint accuracy</li>
+        <li><b>5%</b> direction call</li>
+        <li>500 pts = break-even read. A calm flat line in a calm market scores well — that is a valid read.</li>
+        <li><b>Multiplier tile:</b> one of 9 chart regions is picked by VRF. If the real path passes through it, your chip payout multiplies ×1.5–×3.</li>
+      </ul>
+    </section>
+
+    <section class="card">
+      <h3>Leaderboard <small>(this device)</small></h3>
+      <ol id="leaderboard" class="board"></ol>
+      <p class="fine">Demo rivals are simulated locally so the board is never empty. On-chain board = delegated Ephemeral Rollup account, committed to Solana at round end (see <code>anchor/</code>).</p>
+    </section>
+
+    <section class="card">
+      <h3>Your badges</h3>
+      <div id="badges" class="badges"><span class="fine">Finish a round to earn your first badge.</span></div>
+      <h3 class="mt">Round history</h3>
+      <ul id="history" class="history"><li class="fine">No rounds yet.</li></ul>
+    </section>
+
+    <section class="card magic">
+      <h3>MagicBlock stack</h3>
+      <ul class="tight" id="magicStatus">
+        <li>Ephemeral Rollup (devnet): <b id="erStatus">checking…</b></li>
+        <li>Solana devnet: <b id="devnetStatus">checking…</b></li>
+        <li>VRF multiplier tile: <b>commit–reveal demo</b>, Anchor VRF callback in repo</li>
+        <li>Session keys: planned, so drawing never pops a wallet</li>
+      </ul>
+      <p class="fine">Why ER: a round is 60 one-second state updates plus live scoring — exactly the gasless, high-frequency state Ephemeral Rollups exist for. Final score commits back to Solana; badges are collectible proof of a good read.</p>
+    </section>
+  </aside>
+</main>
+
+<footer>
+  <p>CandleSketch Arena · Solana Blitz v11 “Play the Market” · Entertainment only — free chips, no financial advice, no real-money wagering. Live price: public Binance/CoinGecko spot, falls back to simulation offline.</p>
+</footer>
+
+<script src="js/scoring.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
